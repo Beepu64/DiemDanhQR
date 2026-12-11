@@ -1,0 +1,40 @@
+﻿name: DiemDanhQR - CI Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  quality-and-security-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Kiểm tra cú pháp toàn bộ file PHP
+        run: find . -name "*.php" -exec php -l {} \;
+
+      - name: Kiểm tra cú pháp toàn bộ file JavaScript trong assets/js/
+        run: |
+          if [ -d "assets/js" ]; then
+            find assets/js -name "*.js" -exec node --check {} \;
+          fi
+
+      - name: Kiểm tra không để lộ file .env ở toàn bộ thư mục dự án
+        run: |
+          if [ -n "$(find . -name '.env')" ]; then
+            echo "Lỗi bảo mật: Phát hiện file .env trong repository!"
+            exit 1
+          fi

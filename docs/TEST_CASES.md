@@ -1,0 +1,16 @@
+﻿# Danh sách Test Case Bắt Buộc — Hệ thống DiemDanhQR
+
+| Mã TC | Tên Test Case | URL / File kiểm thử | Các bước thực hiện | Kết quả mong đợi | Trạng thái | Reviewer |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **TC-01** | Đăng nhập sai mật khẩu | `login.php` | 1. Mở `login.php`.<br>2. Nhập đúng tài khoản có trong DB, nhập sai mật khẩu.<br>3. Nhấn Đăng nhập. | `auth.php` từ chối đăng nhập, hiển thị thông báo lỗi, không tạo session. | Pending | Nam |
+| **TC-02** | Sinh viên truy cập trang quản trị | `admin.php`, `admin-sections.php` | 1. Đăng nhập bằng tài khoản Sinh viên.<br>2. Nhập trực tiếp URL `/admin.php`. | `auth.php` chặn truy cập trái quyền và chuyển hướng về `student.php` hoặc báo lỗi 403. | Pending | Nam |
+| **TC-03** | Giảng viên truy cập lớp không được phân công | `teacher.php`, `teacher-workbench.php` | 1. Đăng nhập bằng tài khoản Giảng viên A.<br>2. Truy cập `teacher-workbench.php` kèm ID lớp của Giảng viên B. | Hệ thống từ chối truy cập, không hiển thị danh sách hay bảng điểm lớp đó. | Pending | Nam |
+| **TC-04** | Tạo lớp thiếu dữ liệu bắt buộc | `admin-sections.php` | 1. Đăng nhập quyền Admin.<br>2. Mở `admin-sections.php`, bỏ trống mã lớp/tên lớp.<br>3. Nhấn Lưu. | Hệ thống báo lỗi thiếu thông tin, không lưu bản ghi rỗng vào CSDL. | Pending | Linh |
+| **TC-05** | Điểm danh bằng mã QR hợp lệ | `teacher-workbench.php`, `student-attendance.php`, `api.php` | 1. Giảng viên tạo mã QR buổi học.<br>2. Sinh viên thuộc lớp quét/nhập mã trong vòng 90 giây. | `api.php` xác thực hợp lệ, ghi nhận trạng thái "Có mặt" vào `student-results.php`. | Pending | Nam |
+| **TC-06** | Điểm danh sau 90 giây | `student-attendance.php`, `api.php` | 1. Giảng viên tạo mã QR.<br>2. Chờ quá 90 giây.<br>3. Sinh viên thực hiện quét/nhập mã. | `api.php` trả về lỗi hết hạn, giao diện báo "Mã QR đã hết hạn". | Pending | Nam |
+| **TC-07** | Điểm danh hai lần | `student-attendance.php`, `api.php` | 1. Sinh viên điểm danh thành công lần 1.<br>2. Tiếp tục quét lại mã QR của cùng buổi học đó. | `api.php` chặn ghi trùng, thông báo sinh viên đã điểm danh rồi. | Pending | Nam |
+| **TC-08** | Sinh viên chưa ghi danh quét mã | `student-attendance.php`, `api.php` | 1. Đăng nhập Sinh viên X không thuộc lớp Y.<br>2. Quét mã QR của lớp Y (còn hạn 90s). | `api.php` từ chối và báo lỗi sinh viên không thuộc lớp học phần này. | Pending | Nam |
+| **TC-09** | Đổi mật khẩu lần đầu | `student-change-password.php`, `teacher-change-password.php` | 1. Đăng nhập tài khoản mới.<br>2. Mở trang đổi mật khẩu, nhập mật khẩu mới và lưu. | Cập nhật mật khẩu mới thành công; đăng nhập lại bằng mật khẩu cũ bị từ chối. | Pending | Nam |
+| **TC-10** | Nhập điểm ngoài khoảng | `teacher-workbench.php`, `api.php` | 1. Giảng viên mở `teacher-workbench.php`.<br>2. Nhập điểm `< 0` hoặc `> 10` và nhấn Lưu. | Báo lỗi điểm phải nằm trong khoảng `0 - 10`, không lưu vào CSDL. | Pending | Linh |
+| **TC-11** | Xóa lớp và dữ liệu liên quan | `admin-sections.php` | 1. Admin xóa một lớp học phần đã có dữ liệu ghi danh/điểm danh. | Xóa thành công, không gây lỗi khóa ngoại hay để lại dữ liệu mồ côi. | Pending | Nam |
+| **TC-12** | Truy cập khi chưa đăng nhập | `admin.php`, `teacher.php`, `student.php` | 1. Mở trình duyệt ẩn danh (chưa đăng nhập).<br>2. Truy cập trực tiếp các URL trên. | Hệ thống tự động chuyển hướng về `login.php`. | Pending | Nam |

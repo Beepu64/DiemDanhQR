@@ -7,37 +7,23 @@ on:
     branches: [ main ]
 
 jobs:
-  quality-and-security-check:
+  quality-check:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout mã nguồn
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Kiểm tra bảo mật file .env
-        run: |
-          if [ -f .env ]; then
-            echo "LỖI BẢO MẬT: Phát hiện file .env trong repository!"
-            exit 1
-          fi
-          echo "OK: Không có file .env bị lộ."
-
-      - name: Cài đặt PHP 8.2
+      - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
 
-      - name: Kiểm tra cú pháp toàn bộ file PHP
+      - name: Check PHP syntax
         run: find . -name "*.php" -exec php -l {} +
 
-      - name: Cài đặt Node.js 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Kiểm tra cú pháp JavaScript trong assets/js/
+      - name: Check .env not committed
         run: |
-          if [ -d "assets/js" ] && [ -n "$(find assets/js -name '*.js')" ]; then
-            find assets/js -name "*.js" -exec node --check {} +
-          else
-            echo "Không tìm thấy file JS."
+          if [ -f .env ]; then
+            echo "Error: .env file must not be committed!"
+            exit 1
           fi

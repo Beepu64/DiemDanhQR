@@ -7,7 +7,7 @@ on:
     branches: [ main ]
 
 jobs:
-  quality-check:
+  quality-and-security-check:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -18,12 +18,23 @@ jobs:
         with:
           php-version: '8.2'
 
-      - name: Check PHP syntax
-        run: find . -name "*.php" -exec php -l {} +
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
-      - name: Check .env not committed
+      - name: Kiểm tra cú pháp toàn bộ file PHP
+        run: find . -name "*.php" -exec php -l {} \;
+
+      - name: Kiểm tra cú pháp toàn bộ file JavaScript trong assets/js/
         run: |
-          if [ -f .env ]; then
-            echo "Error: .env file must not be committed!"
+          if [ -d "assets/js" ]; then
+            find assets/js -name "*.js" -exec node --check {} \;
+          fi
+
+      - name: Kiểm tra không để lộ file .env ở toàn bộ thư mục dự án
+        run: |
+          if [ -n "$(find . -name '.env')" ]; then
+            echo "Lỗi bảo mật: Phát hiện file .env trong repository!"
             exit 1
           fi

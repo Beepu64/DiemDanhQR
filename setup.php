@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/auth.php';
 
+$config = appConfig();
+$setupLockPath = __DIR__ . '/setup.lock';
+if ($config['app_env'] === 'production' || is_file($setupLockPath)) {
+    http_response_code(403);
+    exit('Trang thiết lập đã bị khóa.');
+}
+
 $connection = db();
 if ((int) $connection->query('SELECT COUNT(*) FROM users')->fetchColumn() > 0) {
     header('Location: login.php');
@@ -28,6 +35,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $statement = $connection->prepare('INSERT INTO users (username, password_hash, full_name, role) VALUES (?, ?, ?, "admin")');
         $statement->execute([$username, password_hash($password, PASSWORD_DEFAULT), $fullName]);
         $connection->commit();
+        $lockContents = 'Setup completed at ' . gmdate('c') . PHP_EOL;
+        if (file_put_contents($setupLockPath, $lockContents, LOCK_EX) === false) {
+            throw new RuntimeException('Không thể tạo tệp khóa trang thiết lập.');
+        }
         header('Location: login.php');
         exit;
     }

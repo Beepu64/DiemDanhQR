@@ -1,6 +1,7 @@
 .env
 .env.*
 !.env.example
+/setup.lock
 
 /vendor/
 /node_modules/

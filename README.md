@@ -101,3 +101,13 @@ Trong PowerShell tại thư mục dự án:
 Get-ChildItem -Filter *.php -Recurse | ForEach-Object { php -l $_.FullName }
 Get-ChildItem assets\js\*.js | ForEach-Object { node --check $_.FullName }
 ```
+
+## Kiểm thử xác thực và phân quyền
+
+Chạy unit test backend bằng PHP:
+
+```powershell
+& C:\xampp\php\php.exe tests\backend_auth_test.php
+```
+
+Ghi chú session, cookie và phân quyền nằm tại [docs/AUTH_SESSION_PERMISSIONS.md](docs/AUTH_SESSION_PERMISSIONS.md).

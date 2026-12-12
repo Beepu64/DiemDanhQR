@@ -32,6 +32,9 @@ jobs:
             find assets/js -name "*.js" -exec node --check {} \;
           fi
 
+      - name: Chạy unit test backend xác thực và phân quyền
+        run: php tests/backend_auth_test.php
+
       - name: Kiểm tra không để lộ file .env ở toàn bộ thư mục dự án
         run: |
           if [ -n "$(find . -name '.env')" ]; then

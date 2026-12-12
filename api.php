@@ -197,9 +197,16 @@ try {
         if (!$enrollment->fetchColumn()) {
             respond(false, ['message' => 'Bạn không nằm trong danh sách của học phần này.'], 403);
         }
+        $existingAttendance = $connection->prepare(
+            'SELECT 1 FROM attendance_records
+             WHERE section_id = ? AND student_id = ? AND session_number = ?'
+        );
+        $existingAttendance->execute([$qr['section_id'], $user['id'], $qr['session_number']]);
+        if ($existingAttendance->fetchColumn()) {
+            respond(false, ['message' => 'Bạn đã điểm danh buổi học này rồi.'], 409);
+        }
         $save = $connection->prepare('INSERT INTO attendance_records (section_id, student_id, session_number, status)
-            VALUES (?, ?, ?, "present")
-            ON DUPLICATE KEY UPDATE status = "present", updated_by = NULL, updated_at = CURRENT_TIMESTAMP');
+            VALUES (?, ?, ?, "present")');
         $save->execute([$qr['section_id'], $user['id'], $qr['session_number']]);
         respond(true, ['message' => 'Điểm danh thành công.']);
     }
@@ -256,7 +263,11 @@ try {
             if ($value === '' || $value === null) {
                 $grades[] = null;
             } elseif (is_numeric($value)) {
-                $grades[] = $value;
+                $numericValue = (float) $value;
+                if ($numericValue < 0 || $numericValue > 10) {
+                    throw new RuntimeException('Điểm phải nằm trong khoảng từ 0 đến 10.');
+                }
+                $grades[] = $numericValue;
             } else {
                 throw new RuntimeException('Điểm phải là một giá trị số.');
             }

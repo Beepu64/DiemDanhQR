@@ -30,10 +30,11 @@ Các bảng: `users`, `course_sections`, `students`, `enrollments`, `course_sess
    DB_NAME=diemdanh_qr_v2
    DB_USER=root
    DB_PASSWORD=
+   APP_ENV=development
    APP_TIMEZONE=Asia/Ho_Chi_Minh
    ```
 
-6. Mở `http://localhost/DiemDanhQR/setup.php`, tạo tài khoản quản trị đầu tiên rồi đăng nhập.
+6. Mở `http://localhost/DiemDanhQR/setup.php`, tạo tài khoản quản trị đầu tiên rồi đăng nhập. Sau khi tạo thành công, hệ thống tự tạo `setup.lock` và khóa trang thiết lập; không xóa file khóa khi hệ thống đang vận hành.
 7. Chỉ để thử nghiệm, có thể chọn database local và import thêm `database/seed.sql`. File này thêm lớp mẫu và 5 tài khoản sinh viên có mật khẩu ban đầu là mã sinh viên; tuyệt đối không dùng trên website thật.
 
 ## Deploy mới lên InfinityFree
@@ -61,20 +62,22 @@ Các bảng: `users`, `course_sections`, `students`, `enrollments`, `course_sess
    DB_NAME=if0_XXXXXXXX_diemdanh
    DB_USER=if0_XXXXXXXX
    DB_PASSWORD=MAT_KHAU_DATABASE
+   APP_ENV=development
    APP_TIMEZONE=Asia/Ho_Chi_Minh
    ```
 
    `DB_PORT=3306` là cổng MySQL thông dụng, nhưng hãy dùng cổng được hosting chỉ định nếu Control Panel hiển thị cổng khác. `DB_HOST`, `DB_NAME`, `DB_USER` và mật khẩu phải lấy từ thông tin database của chính tài khoản hosting; không dùng `localhost`, `127.0.0.1` hay thông tin XAMPP.
 
-2. Mở HTTPS của website và truy cập `/setup.php`. Tạo quản trị viên đầu tiên. Khi đã có tài khoản trong bảng `users`, trang thiết lập sẽ chuyển về đăng nhập.
-3. Đăng nhập, vào **Tài khoản giảng viên**, tạo tài khoản mới. Sau khi thành công, trang phải trở về **Tài khoản giảng viên** và hiện thông báo thành công; không nên chuyển sang tổng quan.
-4. Tạo một lớp học phần, phân công giảng viên, tạo/nhập sinh viên và kiểm tra đăng nhập theo từng vai trò.
+2. Mở HTTPS của website và truy cập `/setup.php`. Tạo quản trị viên đầu tiên; sau khi thành công, hệ thống tự tạo `setup.lock` và khóa trang thiết lập.
+3. Xóa `setup.php` hoặc đổi tên thành một tên không thể đoán được, sau đó đổi `APP_ENV=production` trong `.env`. Không xóa `setup.lock`.
+4. Đăng nhập, vào **Tài khoản giảng viên**, tạo tài khoản mới. Sau khi thành công, trang phải trở về **Tài khoản giảng viên** và hiện thông báo thành công; không nên chuyển sang tổng quan.
+5. Tạo một lớp học phần, phân công giảng viên, tạo/nhập sinh viên và kiểm tra đăng nhập theo từng vai trò.
 
 Không dùng `seed.sql` trên hosting thật. File `.htaccess` chặn truy cập trực tiếp `.env` và `database/`; không tắt các quy tắc này.
 
 ## Checklist kiểm tra chức năng sau deploy
 
-1. **Kết nối và khởi tạo:** trang đăng nhập mở được; tạo quản trị viên một lần; đăng xuất và đăng nhập lại.
+1. **Kết nối và khởi tạo:** trang đăng nhập mở được; tạo quản trị viên một lần; đăng xuất và đăng nhập lại. Xác nhận `setup.php` bị từ chối khi `APP_ENV=production` hoặc khi `setup.lock` tồn tại; file `setup.php` đã được xóa hoặc đổi tên trên production.
 2. **Giảng viên:** quản trị viên tạo giảng viên; tạo xong vẫn ở trang tài khoản giảng viên và thấy thông báo; giảng viên đăng nhập được; kiểm tra sửa thông tin, khóa/mở khóa và đặt lại mật khẩu.
 3. **Lớp học phần:** tạo lớp có 15 buổi, phân công giảng viên; giảng viên chỉ thấy lớp được phân công; thử xóa lớp mẫu và xác nhận lớp cùng dữ liệu ghi danh/điểm/lịch liên quan đã biến mất.
 4. **Sinh viên:** tạo tài khoản và ghi danh; sinh viên đăng nhập bằng mã sinh viên/mật khẩu ban đầu, đổi mật khẩu, xem lịch và kết quả.
@@ -98,3 +101,13 @@ Trong PowerShell tại thư mục dự án:
 Get-ChildItem -Filter *.php -Recurse | ForEach-Object { php -l $_.FullName }
 Get-ChildItem assets\js\*.js | ForEach-Object { node --check $_.FullName }
 ```
+
+## Kiểm thử xác thực và phân quyền
+
+Chạy unit test backend bằng PHP:
+
+```powershell
+& C:\xampp\php\php.exe tests\backend_auth_test.php
+```
+
+Ghi chú session, cookie và phân quyền nằm tại [docs/AUTH_SESSION_PERMISSIONS.md](docs/AUTH_SESSION_PERMISSIONS.md).

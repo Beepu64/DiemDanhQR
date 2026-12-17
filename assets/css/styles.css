@@ -226,7 +226,7 @@ tbody tr:hover { background: #fbfcff; }
 .student-logout-link { padding: 0; border: 0; background: transparent; color: #9a9db1; font-size: 12px; text-align: left; text-decoration: none; cursor: pointer; }
 .student-logout-link:hover { color: #fff; }
 .student-main { min-height: 100vh; margin-left: 250px; }
-.student-topbar { position: sticky; z-index: 10; top: 0; display: flex; min-height: 74px; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 34px; border-bottom: 1px solid #e6e9f1; background: rgba(255,255,255,.97); }
+.student-topbar { position: sticky; z-index: 10; top: 0; display: flex; min-height: 74px; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 34px; border-bottom: 1px solid #e6e9f1; background: #fff; }
 .student-topbar-title span, .student-topbar-title strong { display: block; }
 .student-topbar-title span { margin-bottom: 4px; color: #8890a4; font-size: 11px; }
 .student-topbar-title strong { color: #282b3c; font-size: 17px; }
@@ -271,6 +271,7 @@ tbody tr:hover { background: #fbfcff; }
 .student-page-content #qr-reader video { width: 100%; }
 .student-page-content .token-form { grid-column: 1; grid-row: 2; align-items: stretch; flex-direction: column; }
 .student-page-content .token-form label { display: grid; gap: 7px; color: #526078; font-size: 12px; font-weight: 700; }
+.student-page-content .token-form input { font-size: 16px; letter-spacing: .04em; font-weight: 600; }
 .student-page-content .token-form button { align-self: flex-start; }
 .student-camera-note { margin: 0; color: #7d8598; font-size: 12px; line-height: 1.6; }
 .student-results-list { display: grid; gap: 14px; }
@@ -319,6 +320,7 @@ tbody tr:hover { background: #fbfcff; }
     .student-page-content .student-checkin-page .checkin-panel.is-scanning .checkin-controls { grid-template-columns: 1fr; }
     .student-page-content #qr-reader { grid-column: 1; grid-row: auto; }
     .student-page-content .token-form { grid-column: 1; grid-row: auto; }
+    .student-page-content .token-form button { width: 100%; }
 }
 @media (max-width: 460px) {
     .student-brand { min-height: 68px; }
@@ -345,14 +347,14 @@ tbody tr:hover { background: #fbfcff; }
 .staff-sidebar-footer strong { overflow: hidden; color: #fff; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .staff-sidebar-footer span { color: #8d91a9; font-size: 11px; }
 .staff-main { min-height: 100vh; margin-left: 264px; }
-.staff-topbar { position: sticky; z-index: 10; top: 0; display: flex; min-height: 78px; align-items: center; justify-content: space-between; gap: 20px; padding: 12px clamp(28px, 3vw, 48px); border-bottom: 1px solid #e6e9f1; background: rgba(255,255,255,.97); }
+.staff-topbar { position: sticky; z-index: 10; top: 0; display: flex; min-height: 78px; align-items: center; justify-content: space-between; gap: 20px; padding: 12px clamp(28px, 3vw, 48px); border-bottom: 1px solid #e6e9f1; background: #fff; }
 .staff-topbar-title span, .staff-topbar-title strong { display: block; }
 .staff-topbar-title span { margin-bottom: 4px; color: #8890a4; font-size: 11px; }
 .staff-topbar-title strong { color: #282b3c; font-size: 17px; }
 .staff-page-content { width: min(1440px, 100%); margin: 0 auto; padding: 38px clamp(28px, 3vw, 48px) 64px; }
 .staff-menu-toggle, .staff-sidebar-overlay, .teacher-sidebar-overlay { display: none; }
 .staff-welcome { margin: 3px 0 30px; }
-.staff-welcome .eyebrow { margin-bottom: 8px; }
+.staff-welcome .eyebrow { margin-bottom: 8px; color: #2862ad; }
 .staff-welcome h1 { margin: 0; color: #292c40; font-size: clamp(24px, 3vw, 32px); }
 .staff-welcome > p:last-child { margin: 9px 0 0; color: #778095; }
 .staff-stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-bottom: 26px; }
@@ -442,7 +444,11 @@ tbody tr:hover { background: #fbfcff; }
     .staff-topbar-title span { font-size: 10px; }
     .staff-topbar-title strong { font-size: 15px; }
     .staff-topbar > form .button { min-height: 38px; padding: 8px 11px; font-size: 12px; }
-    .staff-page-content { padding: 23px 15px 38px; }
+    .staff-page-content { padding: 26px 15px 38px; }
+    .staff-welcome { margin-top: 8px; margin-bottom: 22px; }
+    .staff-table { min-width: 480px; }
+    .staff-table th, .staff-table td { padding: 10px 11px; font-size: 12px; white-space: nowrap; }
+    .staff-recent-panel .panel-heading { flex-wrap: wrap; gap: 10px; padding: 14px 16px 10px; }
     .staff-list-heading { grid-template-columns: 1fr; align-items: start; gap: 12px; padding: 18px 16px 14px !important; }
     .staff-list-heading .staff-account-search { grid-column: auto; grid-row: auto; }
     .staff-account-list { padding: 0 14px 16px; }

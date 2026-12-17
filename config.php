@@ -17,6 +17,7 @@ if (is_file($envPath)) {
 }
 
 return [
+    'app_env' => strtolower(getenv('APP_ENV') ?: $_ENV['APP_ENV'] ?? 'development'),
     'db_host' => getenv('DB_HOST') ?: $_ENV['DB_HOST'] ?? '127.0.0.1',
     'db_port' => getenv('DB_PORT') ?: $_ENV['DB_PORT'] ?? '3306',
     'db_name' => getenv('DB_NAME') ?: $_ENV['DB_NAME'] ?? 'diemdanh_qr_v2',

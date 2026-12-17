@@ -93,9 +93,60 @@ function currentUser(): ?array
     $context = authContextId();
     if ($context !== null) {
         $user = $_SESSION['auth_contexts'][$context] ?? null;
-        return is_array($user) ? $user : null;
+        if (!is_array($user)) {
+            return null;
+        }
+
+        try {
+            $connection = db();
+            if (($user['role'] ?? null) === 'student') {
+                $statement = $connection->prepare(
+                    'SELECT id, student_number AS username, full_name, must_change_password, is_active
+                     FROM students WHERE id = ? LIMIT 1'
+                );
+                $statement->execute([(int) $user['id']]);
+                $account = $statement->fetch();
+                if (!$account || (int) $account['is_active'] !== 1) {
+                    unset($_SESSION['auth_contexts'][$context]);
+                    return null;
+                }
+                $account['role'] = 'student';
+                $_SESSION['auth_contexts'][$context] = array_merge($user, $account);
+                return $_SESSION['auth_contexts'][$context];
+            }
+
+            if (in_array($user['role'] ?? '', ['admin', 'teacher'], true)) {
+                $statement = $connection->prepare(
+                    'SELECT id, username, full_name, role, is_active
+                     FROM users WHERE id = ? LIMIT 1'
+                );
+                $statement->execute([(int) $user['id']]);
+                $account = $statement->fetch();
+                if (!$account || (int) $account['is_active'] !== 1) {
+                    unset($_SESSION['auth_contexts'][$context]);
+                    return null;
+                }
+                $_SESSION['auth_contexts'][$context] = array_merge($user, $account);
+                return $_SESSION['auth_contexts'][$context];
+            }
+        } catch (Throwable) {
+            unset($_SESSION['auth_contexts'][$context]);
+            return null;
+        }
     }
     return null;
+}
+
+function accountIsActive(array $user): bool
+{
+    return (int) ($user['is_active'] ?? 1) === 1
+        && in_array($user['role'] ?? '', ['admin', 'teacher', 'student'], true);
+}
+
+function userHasRole(array $user, string $role): bool
+{
+    return accountIsActive($user)
+        && ($user['role'] ?? null) === $role;
 }
 
 function updateCurrentUser(array $updates): void
@@ -127,7 +178,7 @@ function requireRole(string $role): array
         header('Location: ' . authContextUrl('login.php'));
         exit;
     }
-    if ($user['role'] !== $role) {
+    if (!userHasRole($user, $role)) {
         header('Location: ' . authContextUrl(roleHome($user['role'])));
         exit;
     }

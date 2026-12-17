@@ -135,5 +135,11 @@ CREATE TABLE `grade_records` (
         ON DELETE CASCADE,
     CONSTRAINT `fk_grade_user`
         FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`)
-        ON DELETE SET NULL
+        ON DELETE SET NULL,
+    CONSTRAINT `chk_grade_l1` CHECK (`l1` IS NULL OR `l1` BETWEEN 0 AND 10),
+    CONSTRAINT `chk_grade_l2` CHECK (`l2` IS NULL OR `l2` BETWEEN 0 AND 10),
+    CONSTRAINT `chk_grade_l3` CHECK (`l3` IS NULL OR `l3` BETWEEN 0 AND 10),
+    CONSTRAINT `chk_grade_z1` CHECK (`z1` IS NULL OR `z1` BETWEEN 0 AND 10),
+    CONSTRAINT `chk_grade_z2` CHECK (`z2` IS NULL OR `z2` BETWEEN 0 AND 10),
+    CONSTRAINT `chk_grade_z3` CHECK (`z3` IS NULL OR `z3` BETWEEN 0 AND 10)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

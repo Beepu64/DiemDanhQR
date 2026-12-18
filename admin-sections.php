@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/admin-layout.php';
+require_once __DIR__ . '/course_service.php';
 $admin = requireRole('admin');
 $connection = db();
 $error = '';
@@ -14,44 +15,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = (string) ($_POST['action'] ?? '');
     try {
         if ($action === 'create_section') {
-            $courseCode = trim((string) ($_POST['course_code'] ?? ''));
-            $courseName = trim((string) ($_POST['course_name'] ?? ''));
-            $groupCode = trim((string) ($_POST['group_code'] ?? ''));
-            $academicYear = trim((string) ($_POST['academic_year'] ?? ''));
-            $semester = filter_var($_POST['semester'] ?? null, FILTER_VALIDATE_INT);
-            $teacherId = filter_var($_POST['teacher_id'] ?? null, FILTER_VALIDATE_INT);
-            if ($courseCode === '' || $courseName === '' || $groupCode === '' || $academicYear === '' || !$semester || $semester < 1 || $semester > 3) {
-                throw new RuntimeException('Kiểm tra lại mã học phần, tên học phần, nhóm, năm học và học kỳ.');
-            }
-            $connection->beginTransaction();
-            $statement = $connection->prepare('INSERT INTO course_sections
-                (course_code, course_name, group_code, credits, course_type, program_name, academic_year, semester,
-                 lecture_periods, practice_periods, project_periods, total_periods, teacher_id)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
-            $lecture = max(0, (int) ($_POST['lecture_periods'] ?? 0));
-            $practice = max(0, (int) ($_POST['practice_periods'] ?? 0));
-            $project = max(0, (int) ($_POST['project_periods'] ?? 0));
-            $statement->execute([
-                $courseCode,
-                $courseName,
-                $groupCode,
-                max(0, (int) ($_POST['credits'] ?? 0)),
-                trim((string) ($_POST['course_type'] ?? '')) ?: null,
-                trim((string) ($_POST['program_name'] ?? '')) ?: null,
-                $academicYear,
-                $semester,
-                $lecture,
-                $practice,
-                $project,
-                $lecture + $practice + $project,
-                $teacherId ?: null,
+            createCourseSection($connection, [
+                'course_code' => trim((string) ($_POST['course_code'] ?? '')),
+                'course_name' => trim((string) ($_POST['course_name'] ?? '')),
+                'group_code' => trim((string) ($_POST['group_code'] ?? '')),
+                'academic_year' => trim((string) ($_POST['academic_year'] ?? '')),
+                'semester' => filter_var($_POST['semester'] ?? null, FILTER_VALIDATE_INT),
+                'teacher_id' => filter_var($_POST['teacher_id'] ?? null, FILTER_VALIDATE_INT),
+                'credits' => $_POST['credits'] ?? 0,
+                'course_type' => $_POST['course_type'] ?? '',
+                'program_name' => $_POST['program_name'] ?? '',
+                'lecture_periods' => $_POST['lecture_periods'] ?? 0,
+                'practice_periods' => $_POST['practice_periods'] ?? 0,
+                'project_periods' => $_POST['project_periods'] ?? 0,
             ]);
-            $sectionId = (int) $connection->lastInsertId();
-            $sessionInsert = $connection->prepare('INSERT INTO course_sessions (section_id, session_number) VALUES (?, ?)');
-            for ($sessionNumber = 1; $sessionNumber <= 15; $sessionNumber++) {
-                $sessionInsert->execute([$sectionId, $sessionNumber]);
-            }
-            $connection->commit();
             $success = 'Đã tạo lớp học phần và 15 buổi học. Có thể dùng lại mã HP để mở lớp/nhóm khác.';
         } elseif ($action === 'assign_teacher') {
             $sectionId = (int) ($_POST['section_id'] ?? 0);
@@ -59,38 +36,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$sectionId) {
                 throw new RuntimeException('Học phần không hợp lệ.');
             }
-            if ($teacherId) {
-                $teacherCheck = $connection->prepare('SELECT 1 FROM users WHERE id = ? AND role = "teacher" AND is_active = 1');
-                $teacherCheck->execute([$teacherId]);
-                if (!$teacherCheck->fetchColumn()) {
-                    throw new RuntimeException('Giảng viên được chọn không hợp lệ.');
-                }
+            if (!assignCourseTeacher($connection, $sectionId, $teacherId ?: null)) {
+                throw new RuntimeException('Học phần không tồn tại.');
             }
-            $assign = $connection->prepare('UPDATE course_sections SET teacher_id = ? WHERE id = ?');
-            $assign->execute([$teacherId ?: null, $sectionId]);
             $success = 'Đã cập nhật phân công giảng viên.';
         } elseif ($action === 'delete_section') {
             $sectionId = filter_var($_POST['section_id'] ?? null, FILTER_VALIDATE_INT);
             if (!$sectionId || $sectionId < 1) {
                 throw new RuntimeException('Học phần không hợp lệ.');
             }
-            $connection->beginTransaction();
-            foreach ([
-                'DELETE FROM attendance_records WHERE section_id = ?',
-                'DELETE FROM grade_records WHERE section_id = ?',
-                'DELETE FROM attendance_qr_tokens WHERE section_id = ?',
-                'DELETE FROM course_sessions WHERE section_id = ?',
-                'DELETE FROM enrollments WHERE section_id = ?',
-            ] as $query) {
-                $deleteRelated = $connection->prepare($query);
-                $deleteRelated->execute([$sectionId]);
-            }
-            $delete = $connection->prepare('DELETE FROM course_sections WHERE id = ?');
-            $delete->execute([$sectionId]);
-            if ($delete->rowCount() !== 1) {
-                throw new RuntimeException('Học phần không tồn tại hoặc đã được xóa.');
-            }
-            $connection->commit();
+            deleteCourseSection($connection, $sectionId);
             $success = 'Đã xóa học phần và toàn bộ dữ liệu liên quan.';
         } else {
             throw new RuntimeException('Không nhận được thao tác hợp lệ. Hãy tải lại trang rồi thử lại.');

@@ -108,6 +108,7 @@ Chạy unit test backend bằng PHP:
 
 ```powershell
 & C:\xampp\php\php.exe tests\backend_auth_test.php
+& C:\xampp\php\php.exe tests\course_service_test.php
 ```
 
 Ghi chú session, cookie và phân quyền nằm tại [docs/AUTH_SESSION_PERMISSIONS.md](docs/AUTH_SESSION_PERMISSIONS.md).

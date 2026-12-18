@@ -31,3 +31,4 @@
 ## 3. Vấn đề tồn đọng & Đề xuất
 - Xử lý dứt điểm lỗi trắng trang ở **`TC-02`** (cần chuyển hướng về `student.php` hoặc trả trang lỗi 403 thân thiện).
 - Vô hiệu hóa hoặc xóa file `setup.php` sau khi khởi tạo CSDL (theo Issue `#3`).
+- **[UI/Bug – Issue `#<số_issue>`]:** Trang **Kết quả học tập** (`student-results.php`) bị cắt chữ tên học phần (`"Lập trình thiết bị di"` thay vì `"Lập trình thiết bị di động"`) và các cột điểm hiển thị thừa 4 chữ số thập phân (`10.0000`, `8.0000`, `9.0000`). Đề xuất kiểm tra lại độ dài cột dữ liệu/CSS và định dạng lại số điểm còn `0–2` chữ số thập phân.

@@ -210,6 +210,9 @@ function mapExcelRows(array $rows): array
             $value = $index === null ? '' : trim((string) ($row[$index] ?? ''));
             if ($value !== '' && is_numeric(str_replace(',', '.', $value))) {
                 $score = (float) str_replace(',', '.', $value);
+                if ($score < 0 || $score > 10) {
+                    throw new RuntimeException('Điểm phải nằm trong khoảng từ 0 đến 10.');
+                }
                 $grades[$field] = $score;
             }
         }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/admin-layout.php';
+require_once __DIR__ . '/course_service.php';
 $admin = requireRole('admin');
 $connection = db();
 $error = '';
@@ -17,24 +18,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $action = (string) ($_POST['action'] ?? '');
         $studentId = filter_var($_POST['student_id'] ?? null, FILTER_VALIDATE_INT);
         if ($action === 'create_student') {
-            $studentNumber = trim((string) ($_POST['student_number'] ?? ''));
-            $fullName = trim((string) ($_POST['full_name'] ?? ''));
-            $studentClass = trim((string) ($_POST['administrative_class'] ?? ''));
-            if ($studentNumber === '' || $fullName === '') {
-                throw new RuntimeException('Mã sinh viên và họ tên không được để trống.');
-            }
-            $connection->beginTransaction();
-            $create = $connection->prepare('INSERT INTO students
-                (student_number, full_name, administrative_class, password_hash, must_change_password)
-                VALUES (?, ?, ?, ?, 1)');
-            $create->execute([$studentNumber, $fullName, $studentClass ?: null, password_hash($studentNumber, PASSWORD_DEFAULT)]);
-            $studentId = (int) $connection->lastInsertId();
-            $sectionId = filter_var($_POST['section_id'] ?? null, FILTER_VALIDATE_INT);
-            if ($sectionId) {
-                $enroll = $connection->prepare('INSERT INTO enrollments (section_id, student_id) VALUES (?, ?)');
-                $enroll->execute([$sectionId, $studentId]);
-            }
-            $connection->commit();
+            createStudent($connection, [
+                'student_number' => $_POST['student_number'] ?? '',
+                'full_name' => $_POST['full_name'] ?? '',
+                'administrative_class' => $_POST['administrative_class'] ?? '',
+                'section_id' => filter_var($_POST['section_id'] ?? null, FILTER_VALIDATE_INT),
+            ]);
             $success = 'Đã tạo tài khoản sinh viên. Tên đăng nhập và mật khẩu ban đầu là mã sinh viên.';
         } elseif ($action === 'update_student') {
             if (!$studentId || $studentId < 1) {
@@ -100,9 +89,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$sectionId || $sectionId < 1) {
                 throw new RuntimeException('Vui lòng chọn lớp học phần.');
             }
-            $enroll = $connection->prepare('INSERT IGNORE INTO enrollments (section_id, student_id) VALUES (?, ?)');
-            $enroll->execute([$sectionId, $studentId]);
-            $success = $enroll->rowCount() ? 'Đã ghi danh sinh viên vào lớp học phần.' : 'Sinh viên đã có trong lớp học phần này.';
+            $enrolled = enrollStudent($connection, $sectionId, $studentId);
+            $success = $enrolled ? 'Đã ghi danh sinh viên vào lớp học phần.' : 'Sinh viên đã có trong lớp học phần này.';
         } elseif ($action === 'unenroll_student') {
             if (!$studentId || $studentId < 1) {
                 throw new RuntimeException('Tài khoản sinh viên không hợp lệ.');

@@ -17,6 +17,19 @@ function escapeResultText(value) {
         .replaceAll("'", '&#039;');
 }
 
+function formatGradeValue(value) {
+    if (value === null || value === undefined || value === '') {
+        return '—';
+    }
+
+    const numericValue = Number(value);
+    if (!Number.isFinite(numericValue)) {
+        return escapeResultText(value);
+    }
+
+    return numericValue.toFixed(1).replace(/\.0$/, '');
+}
+
 function renderResults(sections) {
     if (!sections.length) {
         resultsList.innerHTML = '<p class="empty-state">Bạn chưa được ghi danh học phần nào.</p>';
@@ -26,7 +39,7 @@ function renderResults(sections) {
     resultsList.innerHTML = sections.map((section) => {
         const grades = gradeFields.map(([key, label]) => {
             const value = section.grades?.[key];
-            return `<div class="student-grade-item"><span>${label}</span><strong>${value === null || value === undefined || value === '' ? '—' : escapeResultText(value)}</strong></div>`;
+            return `<div class="student-grade-item"><span>${label}</span><strong>${formatGradeValue(value)}</strong></div>`;
         }).join('');
         return `<article class="student-result-card">
             <div class="student-result-heading">

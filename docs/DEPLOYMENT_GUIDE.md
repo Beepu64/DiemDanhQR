@@ -35,6 +35,7 @@ cd DiemDanhQR
 ### Bước 3: Khởi tạo cơ sở dữ liệu
 1. Khởi động dịch vụ MySQL (qua XAMPP / Laragon hoặc dịch vụ hệ thống).
 2. Import file SQL trong thư mục `database/` vào database vừa tạo, **hoặc** truy cập file `setup.php` trên trình duyệt khi cài mới lần đầu để khởi tạo bảng và dữ liệu mẫu.
+3. Với database đã tồn tại, import thêm `database/migration_attendance_qr_rotation.sql` để đổi bảng mã QR sang cơ chế xoay mã 60 giây.
 
 > **Cảnh báo bảo mật (Issue #3):** Sau khi khởi tạo CSDL thành công trên môi trường thật (production), bắt buộc phải **xóa hoặc vô hiệu hóa file `setup.php`** để tránh bị người ngoài truy cập và ghi đè dữ liệu.
 
@@ -64,6 +65,10 @@ find assets/js -type f -name "*.js" -print0 | xargs -0 -r -n1 node --check
 
 # 3. Chạy unit test xác thực và phân quyền
 php tests/backend_auth_test.php
+
+# 4. Chạy unit test nghiệp vụ học phần và mã điểm danh
+php tests/course_service_test.php
+php tests/attendance_service_test.php
 ```
 
 ---

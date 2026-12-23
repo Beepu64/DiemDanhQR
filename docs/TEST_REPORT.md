@@ -20,7 +20,7 @@
 | **TC-03** | Giảng viên truy cập lớp không được phân công | `teacher.php`, `teacher-workbench.php` | **Pass** | Khi truyền `class_id=999`, hệ thống bỏ qua và chỉ hiển thị đúng lớp `17423E · N02` của `gv01`. | Nam |
 | **TC-04** | Tạo lớp thiếu dữ liệu bắt buộc | `admin-sections.php` | **Pass** | Hệ thống báo lỗi thiếu thông tin, không lưu bản ghi rỗng. | Linh |
 | **TC-05** | Điểm danh bằng mã QR hợp lệ | `teacher-workbench.php`, `student-attendance.php`, `api.php` | **Pass** | Ghi nhận trạng thái "Có mặt" hợp lệ. | Nam |
-| **TC-06** | Điểm danh sau 90 giây | `student-attendance.php`, `api.php` | **Pass** | Hệ thống báo mã QR đã hết hạn. | Nam |
+| **TC-06** | Điểm danh bằng mã cũ sau khi xoay | `student-attendance.php`, `api.php` | **Pass** | Hệ thống tự xoay mã sau 60 giây và từ chối mã cũ đã hết hạn. | Nam |
 | **TC-07** | Điểm danh hai lần | `student-attendance.php`, `api.php` | **Pass** | Chặn ghi trùng điểm danh trong cùng buổi học. | Nam |
 | **TC-08** | Sinh viên chưa ghi danh quét mã | `student-attendance.php`, `api.php` | **Pass** | Từ chối và báo sinh viên không thuộc lớp học phần. | Nam |
 | **TC-09** | Đổi mật khẩu lần đầu | `student-change-password.php`, `teacher-change-password.php` | **Pass** | Cập nhật mật khẩu mới thành công, mật khẩu cũ bị từ chối. | Nam |

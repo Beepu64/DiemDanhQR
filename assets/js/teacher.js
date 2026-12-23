@@ -12,7 +12,8 @@ const closeQrButton = document.getElementById('close-qr');
 const qrFeedback = document.getElementById('qr-feedback');
 const qrContainer = document.getElementById('attendance-qr');
 const qrCountdown = document.getElementById('qr-countdown');
-let qrTimer = null;
+let qrCountdownTimer = null;
+let qrRefreshTimer = null;
 
 const gradeFields = ['l1', 'l2', 'l3', 'z1', 'z2', 'z3'];
 const gradeLabels = ['L1', 'L2', 'L3', 'Z1', 'Z2', 'Z3'];
@@ -78,8 +79,13 @@ body.addEventListener('change', (event) => {
     if (event.target.matches('.attendance-input')) updateAttendanceTotals();
 });
 sectionSelect.addEventListener('change', () => loadRoster().catch((error) => showMessage(error.message, true)));
+function clearQrTimers() {
+    window.clearInterval(qrCountdownTimer);
+    window.clearTimeout(qrRefreshTimer);
+}
+
 closeQrButton.addEventListener('click', () => qrDialog.close());
-qrDialog.addEventListener('close', () => window.clearInterval(qrTimer));
+qrDialog.addEventListener('close', () => clearQrTimers());
 
 header.addEventListener('change', async (event) => {
     if (!event.target.matches('.session-date-input')) return;
@@ -104,15 +110,12 @@ header.addEventListener('change', async (event) => {
     }
 });
 
-createQrButton.addEventListener('click', async () => {
+async function createQr() {
     createQrButton.disabled = true;
-    window.clearInterval(qrTimer);
     qrContainer.replaceChildren();
-    qrContainer.classList.remove('qr-expired');
     qrCountdown.textContent = '';
     qrFeedback.textContent = 'Đang tạo mã QR...';
     qrFeedback.dataset.type = '';
-    if (!qrDialog.open) qrDialog.showModal();
     try {
         const response = await fetch('api.php', {
             method: 'POST',
@@ -129,18 +132,19 @@ createQrButton.addEventListener('click', async () => {
         if (!window.QRCode) throw new Error('Không tải được thư viện tạo QR. Kiểm tra kết nối Internet rồi tải lại trang.');
         new window.QRCode(qrContainer, {text: result.token, width: 240, height: 240, correctLevel: window.QRCode.CorrectLevel.M});
         qrFeedback.textContent = 'Mời sinh viên quét mã này để điểm danh.';
-        const expiresAt = Date.now() + result.valid_for * 1000;
+        const refreshAt = Date.now() + result.valid_for * 1000;
         const updateCountdown = () => {
-            const seconds = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
-            qrCountdown.textContent = seconds ? `Mã hết hạn sau ${seconds} giây.` : 'Mã QR đã hết hạn. Hãy tạo mã mới.';
-            if (!seconds) {
-                qrContainer.classList.add('qr-expired');
-                window.clearInterval(qrTimer);
-            }
+            const seconds = Math.max(0, Math.ceil((refreshAt - Date.now()) / 1000));
+            qrCountdown.textContent = seconds
+                ? `Mã mới sau ${seconds} giây.`
+                : 'Đang tạo mã QR mới...';
         };
         updateCountdown();
-        qrTimer = window.setInterval(updateCountdown, 1000);
-        showMessage('Đã tạo mã QR điểm danh có hiệu lực trong 90 giây.');
+        window.clearInterval(qrCountdownTimer);
+        qrCountdownTimer = window.setInterval(updateCountdown, 1000);
+        window.clearTimeout(qrRefreshTimer);
+        qrRefreshTimer = window.setTimeout(() => createQr(), result.valid_for * 1000);
+        showMessage('Đã tạo mã QR. Mã mới sẽ tự động được tạo sau 60 giây.');
     } catch (error) {
         qrFeedback.textContent = error.message;
         qrFeedback.dataset.type = 'error';
@@ -148,6 +152,12 @@ createQrButton.addEventListener('click', async () => {
     } finally {
         createQrButton.disabled = sessionSelect.options.length === 0 || !sessionSelect.value;
     }
+}
+
+createQrButton.addEventListener('click', async () => {
+    clearQrTimers();
+    if (!qrDialog.open) qrDialog.showModal();
+    await createQr();
 });
 
 saveButton.addEventListener('click', async () => {

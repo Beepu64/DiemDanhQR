@@ -104,12 +104,12 @@ CREATE TABLE `attendance_qr_tokens` (
     `token_hash` CHAR(64) NOT NULL,
     `section_id` INT UNSIGNED NOT NULL,
     `session_number` TINYINT UNSIGNED NOT NULL,
-    `expires_at` DATETIME NOT NULL,
+    `is_active` TINYINT(1) NOT NULL DEFAULT 1,
     `created_by` INT UNSIGNED NULL,
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_attendance_qr_token_hash` (`token_hash`),
-    KEY `idx_attendance_qr_expiry` (`expires_at`),
+    KEY `idx_attendance_qr_active` (`section_id`, `session_number`, `is_active`),
     CONSTRAINT `fk_attendance_qr_session`
         FOREIGN KEY (`section_id`, `session_number`) REFERENCES `course_sessions` (`section_id`, `session_number`)
         ON DELETE CASCADE,

@@ -38,6 +38,9 @@ jobs:
       - name: Chạy unit test nghiệp vụ học phần và ghi danh
         run: php tests/course_service_test.php
 
+      - name: Chạy unit test mã điểm danh
+        run: php tests/attendance_service_test.php
+
       - name: Kiểm tra không để lộ file .env ở toàn bộ thư mục dự án
         run: |
           if [ -n "$(find . -name '.env')" ]; then

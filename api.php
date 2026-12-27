@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/attendance_service.php';
 
 function respond(bool $success, array $data = [], int $status = 200): never
 {
@@ -33,9 +34,17 @@ try {
         respond(false, ['message' => 'Vui lòng đăng nhập.'], 401);
     }
     $connection = db();
-    $operation = $_SERVER['REQUEST_METHOD'] === 'GET'
-        ? (string) ($_GET['operation'] ?? '')
-        : (string) (json_decode(file_get_contents('php://input') ?: '{}', true)['operation'] ?? '');
+    $request = [];
+    if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+        $operation = (string) ($_GET['operation'] ?? '');
+    } else {
+        $rawRequest = file_get_contents('php://input') ?: '{}';
+        $request = json_decode($rawRequest, true);
+        if (!is_array($request)) {
+            respond(false, ['message' => 'Dữ liệu JSON không hợp lệ.'], 400);
+        }
+        $operation = (string) ($request['operation'] ?? '');
+    }
 
     if ($operation === 'student-data' && $_SERVER['REQUEST_METHOD'] === 'GET' && $user['role'] === 'student') {
         $statement = $connection->prepare('SELECT cs.id AS section_id, cs.course_code, cs.course_name, cs.group_code,
@@ -127,8 +136,7 @@ try {
         respond(true, ['section' => $section, 'sessions' => $sessions, 'students' => $students]);
     }
 
-    $request = json_decode(file_get_contents('php://input') ?: '{}', true);
-    if (!is_array($request) || empty($request['csrf_token']) || !hash_equals(csrfToken(), (string) $request['csrf_token'])) {
+    if (empty($request['csrf_token']) || !hash_equals(csrfToken(), (string) $request['csrf_token'])) {
         respond(false, ['message' => 'Phiên làm việc đã hết hạn. Hãy tải lại trang.'], 403);
     }
     if ($operation === 'create-attendance-qr') {
@@ -140,16 +148,13 @@ try {
         if (!$sectionId || !$sessionNumber || !canAccessSection($connection, $sectionId, $user)) {
             respond(false, ['message' => 'Bạn không có quyền tạo mã cho học phần này.'], 403);
         }
-        $sessionCheck = $connection->prepare('SELECT 1 FROM course_sessions WHERE section_id = ? AND session_number = ?');
-        $sessionCheck->execute([$sectionId, $sessionNumber]);
-        if (!$sessionCheck->fetchColumn()) {
-            respond(false, ['message' => 'Buổi học không hợp lệ.'], 422);
-        }
-        $token = bin2hex(random_bytes(24));
-        $connection->prepare('DELETE FROM attendance_qr_tokens WHERE expires_at < NOW()')->execute();
-        $insert = $connection->prepare('INSERT INTO attendance_qr_tokens (token_hash, section_id, session_number, expires_at, created_by) VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL 90 SECOND), ?)');
-        $insert->execute([hash('sha256', $token), $sectionId, $sessionNumber, $user['id']]);
-        respond(true, ['token' => $token, 'valid_for' => 90]);
+        $token = createAttendanceQrToken(
+            $connection,
+            $sectionId,
+            $sessionNumber,
+            $user['id']
+        );
+        respond(true, ['token' => $token, 'valid_for' => 60]);
     }
 
     if ($operation === 'save-session-date') {
@@ -182,32 +187,11 @@ try {
         if ($user['role'] !== 'student') {
             respond(false, ['message' => 'Chỉ tài khoản sinh viên mới được quét điểm danh.'], 403);
         }
-        $token = (string) ($request['token'] ?? '');
-        if (!preg_match('/^[a-f0-9]{48}$/', $token)) {
-            respond(false, ['message' => 'Mã QR không hợp lệ.'], 422);
-        }
-        $tokenQuery = $connection->prepare('SELECT section_id, session_number FROM attendance_qr_tokens WHERE token_hash = ? AND expires_at >= NOW()');
-        $tokenQuery->execute([hash('sha256', $token)]);
-        $qr = $tokenQuery->fetch();
-        if (!$qr) {
-            respond(false, ['message' => 'Mã QR đã hết hạn hoặc không hợp lệ.'], 422);
-        }
-        $enrollment = $connection->prepare('SELECT 1 FROM enrollments WHERE section_id = ? AND student_id = ?');
-        $enrollment->execute([$qr['section_id'], $user['id']]);
-        if (!$enrollment->fetchColumn()) {
-            respond(false, ['message' => 'Bạn không nằm trong danh sách của học phần này.'], 403);
-        }
-        $existingAttendance = $connection->prepare(
-            'SELECT 1 FROM attendance_records
-             WHERE section_id = ? AND student_id = ? AND session_number = ?'
+        submitAttendanceQrToken(
+            $connection,
+            (string) ($request['token'] ?? ''),
+            $user['id']
         );
-        $existingAttendance->execute([$qr['section_id'], $user['id'], $qr['session_number']]);
-        if ($existingAttendance->fetchColumn()) {
-            respond(false, ['message' => 'Bạn đã điểm danh buổi học này rồi.'], 409);
-        }
-        $save = $connection->prepare('INSERT INTO attendance_records (section_id, student_id, session_number, status)
-            VALUES (?, ?, ?, "present")');
-        $save->execute([$qr['section_id'], $user['id'], $qr['session_number']]);
         respond(true, ['message' => 'Điểm danh thành công.']);
     }
 
@@ -280,5 +264,8 @@ try {
     if (isset($connection) && $connection->inTransaction()) {
         $connection->rollBack();
     }
-    respond(false, ['message' => $exception->getMessage()], 500);
+    if ($exception instanceof AttendanceServiceException) {
+        respond(false, ['message' => $exception->getMessage()], $exception->statusCode);
+    }
+    respond(false, ['message' => 'Đã xảy ra lỗi máy chủ. Hãy thử lại.'], 500);
 }

@@ -83,7 +83,7 @@ Không dùng `seed.sql` trên hosting thật. File `.htaccess` chặn truy cập
 4. **Sinh viên:** tạo tài khoản và ghi danh; sinh viên đăng nhập bằng mã sinh viên/mật khẩu ban đầu, đổi mật khẩu, xem lịch và kết quả.
 5. **Sổ học phần:** nhập ngày buổi học, lưu điểm danh và điểm, tải lại trang để xác nhận dữ liệu còn.
 6. **Excel:** dùng file `.xlsx` thử nghiệm; cần `zip` và `SimpleXML`. Xác nhận lớp, tài khoản sinh viên và ghi danh được tạo.
-7. **QR:** tạo mã bằng tài khoản giảng viên rồi thử quét/nhập mã bằng tài khoản sinh viên đã ghi danh. Mã hết hạn sau 90 giây; camera cần HTTPS và quyền truy cập.
+7. **QR:** tạo mã bằng tài khoản giảng viên rồi thử quét/nhập mã bằng tài khoản sinh viên đã ghi danh. Hệ thống tự tạo mã mới sau 60 giây; mã cũ bị vô hiệu hóa. Camera cần HTTPS và quyền truy cập.
 
 ## Cấu trúc chính
 
@@ -109,6 +109,7 @@ Chạy unit test backend bằng PHP:
 ```powershell
 & C:\xampp\php\php.exe tests\backend_auth_test.php
 & C:\xampp\php\php.exe tests\course_service_test.php
+& C:\xampp\php\php.exe tests\attendance_service_test.php
 ```
 
 Ghi chú session, cookie và phân quyền nằm tại [docs/AUTH_SESSION_PERMISSIONS.md](docs/AUTH_SESSION_PERMISSIONS.md).

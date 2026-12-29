@@ -89,12 +89,16 @@ function authContextField(): string
 
 function accountIsActive(array $user): bool
 {
-    return (int) ($user['is_active'] ?? 1) === 1;
+    $role = $user['role'] ?? '';
+    return (int) ($user['is_active'] ?? 1) === 1
+        && in_array($role, ['admin', 'teacher', 'student'], true);
 }
 
 function userHasRole(?array $user, string $role): bool
 {
-    return $user !== null && ($user['role'] ?? null) === $role;
+    return $user !== null
+        && accountIsActive($user)
+        && ($user['role'] ?? null) === $role;
 }
 
 function currentUser(): ?array

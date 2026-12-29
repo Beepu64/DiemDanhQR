@@ -30,17 +30,24 @@ if ($selected === null && $sections) {
                 <div id="section-meta" class="section-meta" data-csrf="<?= html(csrfToken()) ?>" data-section-id="<?= (int) ($selected['id'] ?? 0) ?>">
                     <?php if ($selected): ?><span><b>Mã HP</b> <?= html($selected['course_code']) ?></span><span><b>Nhóm</b> <?= html($selected['group_code']) ?></span><span><b>Tín chỉ</b> <?= (int) $selected['credits'] ?></span><span><b>Học kỳ</b> <?= html($selected['semester']) ?> · <?= html($selected['academic_year']) ?></span><span><b>Số tiết</b> <?= (int) $selected['lecture_periods'] ?>/<?= (int) $selected['practice_periods'] ?>/<?= (int) $selected['project_periods'] ?>/<?= (int) $selected['total_periods'] ?></span><?php endif; ?>
                 </div>
-                <form class="excel-import-form teacher-import-form" action="import_excel.php" method="post" enctype="multipart/form-data">
-                    <input type="hidden" name="csrf_token" value="<?= html(csrfToken()) ?>">
-                    <?= authContextField() ?>
-                    <input type="file" name="excel_file" accept=".xlsx" required>
-                    <button class="button button-secondary" type="submit">Nhập Excel</button>
-                </form>
+                <div class="excel-actions">
+                    <form class="excel-import-form teacher-import-form" action="import_excel.php" method="post" enctype="multipart/form-data">
+                        <input type="hidden" name="csrf_token" value="<?= html(csrfToken()) ?>">
+                        <?= authContextField() ?>
+                        <input type="file" name="excel_file" accept=".xlsx" required>
+                        <button class="button button-secondary" type="submit">Nhập Excel</button>
+                    </form>
+                    <form class="excel-export-form teacher-export-form" action="export_excel.php" method="post">
+                        <input type="hidden" name="csrf_token" value="<?= html(csrfToken()) ?>">
+                        <?= authContextField() ?>
+                        <input id="export-section-id" type="hidden" name="section_id" value="<?= (int) ($selected['id'] ?? 0) ?>">
+                        <button class="button button-secondary" type="submit">Xuất Excel</button>
+                    </form>
+                </div>
                 <div class="qr-controls">
                     <label>Buổi điểm danh<select id="qr-session" aria-label="Chọn buổi điểm danh"></select></label>
                     <button id="create-qr" class="button button-primary" type="button" disabled>Tạo mã QR</button>
                 </div>
-                <button id="save-roster" class="button button-save" type="button">Lưu điểm danh và điểm</button>
             </section>
             <dialog id="qr-dialog" class="qr-dialog" aria-labelledby="qr-dialog-title">
                 <header class="qr-dialog-header">

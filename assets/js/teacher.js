@@ -4,7 +4,6 @@ const header = document.getElementById('roster-head');
 const body = document.getElementById('roster-body');
 const title = document.getElementById('roster-title');
 const message = document.getElementById('portal-message');
-const saveButton = document.getElementById('save-roster');
 const sessionSelect = document.getElementById('qr-session');
 const createQrButton = document.getElementById('create-qr');
 const qrDialog = document.getElementById('qr-dialog');
@@ -12,8 +11,10 @@ const closeQrButton = document.getElementById('close-qr');
 const qrFeedback = document.getElementById('qr-feedback');
 const qrContainer = document.getElementById('attendance-qr');
 const qrCountdown = document.getElementById('qr-countdown');
+const exportSectionId = document.getElementById('export-section-id');
 let qrCountdownTimer = null;
 let qrRefreshTimer = null;
+let autoSaveQueue = Promise.resolve();
 
 const gradeFields = ['l1', 'l2', 'l3', 'z1', 'z2', 'z3'];
 const gradeLabels = ['L1', 'L2', 'L3', 'Z1', 'Z2', 'Z3'];
@@ -75,10 +76,45 @@ function updateAttendanceTotals() {
     });
 }
 
+function queueAutoSave(record) {
+    autoSaveQueue = autoSaveQueue.then(async () => {
+        const response = await fetch('api.php', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                operation: 'save-roster',
+                section_id: Number(sectionSelect.value),
+                csrf_token: window.__PORTAL_CSRF__,
+                records: [record]
+            })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message || 'Không lưu tự động được dữ liệu.');
+        showMessage('Đã lưu tự động.');
+    }).catch((error) => showMessage(error.message, true));
+}
+
 body.addEventListener('change', (event) => {
-    if (event.target.matches('.attendance-input')) updateAttendanceTotals();
+    const input = event.target;
+    if (input.matches('.attendance-input')) {
+        updateAttendanceTotals();
+        queueAutoSave({
+            student_id: Number(input.closest('tr').dataset.studentId),
+            attendance: {[input.dataset.session]: input.value},
+            grades: {}
+        });
+    } else if (input.matches('.grade-input')) {
+        queueAutoSave({
+            student_id: Number(input.closest('tr').dataset.studentId),
+            attendance: {},
+            grades: {[input.dataset.grade]: input.value}
+        });
+    }
 });
-sectionSelect.addEventListener('change', () => loadRoster().catch((error) => showMessage(error.message, true)));
+sectionSelect.addEventListener('change', () => {
+    if (exportSectionId) exportSectionId.value = sectionSelect.value;
+    loadRoster().catch((error) => showMessage(error.message, true));
+});
 function clearQrTimers() {
     window.clearInterval(qrCountdownTimer);
     window.clearTimeout(qrRefreshTimer);
@@ -158,31 +194,6 @@ createQrButton.addEventListener('click', async () => {
     clearQrTimers();
     if (!qrDialog.open) qrDialog.showModal();
     await createQr();
-});
-
-saveButton.addEventListener('click', async () => {
-    saveButton.disabled = true;
-    try {
-        const records = [...body.querySelectorAll('tr[data-student-id]')].map((row) => {
-            const attendance = {};
-            row.querySelectorAll('.attendance-input').forEach((input) => { attendance[input.dataset.session] = input.value; });
-            const grades = {};
-            row.querySelectorAll('.grade-input').forEach((input) => { grades[input.dataset.grade] = input.value; });
-            return {student_id: Number(row.dataset.studentId), attendance, grades};
-        });
-        const response = await fetch('api.php', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({operation: 'save-roster', section_id: Number(sectionSelect.value), csrf_token: window.__PORTAL_CSRF__, records})
-        });
-        const result = await response.json();
-        if (!response.ok || !result.success) throw new Error(result.message || 'Không lưu được dữ liệu.');
-        showMessage(result.message);
-    } catch (error) {
-        showMessage(error.message, true);
-    } finally {
-        saveButton.disabled = false;
-    }
 });
 
 loadRoster().catch((error) => showMessage(error.message, true));

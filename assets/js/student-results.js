@@ -17,17 +17,15 @@ function escapeResultText(value) {
         .replaceAll("'", '&#039;');
 }
 
-function formatGradeValue(value) {
+function formatGrade(value) {
     if (value === null || value === undefined || value === '') {
         return '—';
     }
-
-    const numericValue = Number(value);
-    if (!Number.isFinite(numericValue)) {
+    const num = Number(value);
+    if (Number.isNaN(num)) {
         return escapeResultText(value);
     }
-
-    return numericValue.toFixed(1).replace(/\.0$/, '');
+    return String(num);
 }
 
 function renderResults(sections) {
@@ -39,7 +37,7 @@ function renderResults(sections) {
     resultsList.innerHTML = sections.map((section) => {
         const grades = gradeFields.map(([key, label]) => {
             const value = section.grades?.[key];
-            return `<div class="student-grade-item"><span>${label}</span><strong>${formatGradeValue(value)}</strong></div>`;
+            return `<div class="student-grade-item"><span>${label}</span><strong>${formatGrade(value)}</strong></div>`;
         }).join('');
         return `<article class="student-result-card">
             <div class="student-result-heading">

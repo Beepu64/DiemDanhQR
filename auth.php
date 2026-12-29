@@ -92,6 +92,11 @@ function accountIsActive(array $user): bool
     return (int) ($user['is_active'] ?? 1) === 1;
 }
 
+function userHasRole(?array $user, string $role): bool
+{
+    return $user !== null && ($user['role'] ?? null) === $role;
+}
+
 function currentUser(): ?array
 {
     startAppSession();

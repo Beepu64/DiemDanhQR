@@ -87,6 +87,11 @@ function authContextField(): string
     return $context === null ? '' : '<input type="hidden" name="auth_context" value="' . html($context) . '">';
 }
 
+function accountIsActive(array $user): bool
+{
+    return (int) ($user['is_active'] ?? 1) === 1;
+}
+
 function currentUser(): ?array
 {
     startAppSession();

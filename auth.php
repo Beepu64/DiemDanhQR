@@ -93,60 +93,9 @@ function currentUser(): ?array
     $context = authContextId();
     if ($context !== null) {
         $user = $_SESSION['auth_contexts'][$context] ?? null;
-        if (!is_array($user)) {
-            return null;
-        }
-
-        try {
-            $connection = db();
-            if (($user['role'] ?? null) === 'student') {
-                $statement = $connection->prepare(
-                    'SELECT id, student_number AS username, full_name, must_change_password, is_active
-                     FROM students WHERE id = ? LIMIT 1'
-                );
-                $statement->execute([(int) $user['id']]);
-                $account = $statement->fetch();
-                if (!$account || (int) $account['is_active'] !== 1) {
-                    unset($_SESSION['auth_contexts'][$context]);
-                    return null;
-                }
-                $account['role'] = 'student';
-                $_SESSION['auth_contexts'][$context] = array_merge($user, $account);
-                return $_SESSION['auth_contexts'][$context];
-            }
-
-            if (in_array($user['role'] ?? '', ['admin', 'teacher'], true)) {
-                $statement = $connection->prepare(
-                    'SELECT id, username, full_name, role, is_active
-                     FROM users WHERE id = ? LIMIT 1'
-                );
-                $statement->execute([(int) $user['id']]);
-                $account = $statement->fetch();
-                if (!$account || (int) $account['is_active'] !== 1) {
-                    unset($_SESSION['auth_contexts'][$context]);
-                    return null;
-                }
-                $_SESSION['auth_contexts'][$context] = array_merge($user, $account);
-                return $_SESSION['auth_contexts'][$context];
-            }
-        } catch (Throwable) {
-            unset($_SESSION['auth_contexts'][$context]);
-            return null;
-        }
+        return is_array($user) ? $user : null;
     }
     return null;
-}
-
-function accountIsActive(array $user): bool
-{
-    return (int) ($user['is_active'] ?? 1) === 1
-        && in_array($user['role'] ?? '', ['admin', 'teacher', 'student'], true);
-}
-
-function userHasRole(array $user, string $role): bool
-{
-    return accountIsActive($user)
-        && ($user['role'] ?? null) === $role;
 }
 
 function updateCurrentUser(array $updates): void
@@ -178,8 +127,17 @@ function requireRole(string $role): array
         header('Location: ' . authContextUrl('login.php'));
         exit;
     }
-    if (!userHasRole($user, $role)) {
-        header('Location: ' . authContextUrl(roleHome($user['role'])));
+    if ($user['role'] !== $role) {
+        http_response_code(403);
+        $homeUrl = authContextUrl(roleHome($user['role']));
+        echo '<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>403 - Không có quyền truy cập</title></head>';
+        echo '<body style="font-family:system-ui,-apple-system,sans-serif;background:#f4f6f9;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:16px;">';
+        echo '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:32px;max-width:460px;width:100%;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,0.06);">';
+        echo '<div style="font-size:42px;font-weight:700;color:#dc2626;margin-bottom:8px;">403</div>';
+        echo '<h1 style="font-size:20px;margin:0 0 10px;color:#0f172a;">Không có quyền truy cập</h1>';
+        echo '<p style="font-size:14px;color:#475569;margin:0 0 24px;line-height:1.5;">Tài khoản của bạn không được phép truy cập trang này. Vui lòng quay về trang chủ phù hợp với vai trò của bạn.</p>';
+        echo '<a href="' . html($homeUrl) . '" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;padding:10px 20px;border-radius:8px;font-size:14px;font-weight:500;">Quay về trang chủ</a>';
+        echo '</div></body></html>';
         exit;
     }
     return $user;

@@ -217,9 +217,6 @@ try {
         VALUES (?, ?, ?, ?, ?)
         ON DUPLICATE KEY UPDATE status = VALUES(status), updated_by = VALUES(updated_by), updated_at = CURRENT_TIMESTAMP');
     $clearAttendance = $connection->prepare('DELETE FROM attendance_records WHERE section_id = ? AND student_id = ? AND session_number = ?');
-    $saveGrades = $connection->prepare('INSERT INTO grade_records (section_id, student_id, l1, l2, l3, z1, z2, z3, updated_by)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON DUPLICATE KEY UPDATE l1 = VALUES(l1), l2 = VALUES(l2), l3 = VALUES(l3), z1 = VALUES(z1), z2 = VALUES(z2), z3 = VALUES(z3), updated_by = VALUES(updated_by)');
     $connection->beginTransaction();
     foreach ($records as $record) {
         $studentId = (int) ($record['student_id'] ?? 0);
@@ -243,6 +240,9 @@ try {
         }
         $grades = [];
         foreach (['l1', 'l2', 'l3', 'z1', 'z2', 'z3'] as $field) {
+            if (!array_key_exists($field, $record['grades'] ?? [])) {
+                continue;
+            }
             $value = $record['grades'][$field] ?? null;
             if ($value === '' || $value === null) {
                 $grades[] = null;
@@ -251,12 +251,24 @@ try {
                 if ($numericValue < 0 || $numericValue > 10) {
                     throw new RuntimeException('Điểm phải nằm trong khoảng từ 0 đến 10.');
                 }
-                $grades[] = $numericValue;
+                $grades[$field] = $numericValue;
             } else {
                 throw new RuntimeException('Điểm phải là một giá trị số.');
             }
         }
-        $saveGrades->execute([$sectionId, $studentId, ...$grades, $user['id']]);
+        if ($grades) {
+                $gradeColumns = ['section_id', 'student_id', ...array_keys($grades), 'updated_by'];
+                $gradePlaceholders = array_fill(0, count($gradeColumns), '?');
+                $gradeUpdate = [];
+                foreach (array_keys($grades) as $field) {
+                    $gradeUpdate[] = $field . ' = VALUES(' . $field . ')';
+                }
+                $gradeUpdate[] = 'updated_by = VALUES(updated_by)';
+                $saveGrades = $connection->prepare('INSERT INTO grade_records (' . implode(', ', $gradeColumns) . ')
+                    VALUES (' . implode(', ', $gradePlaceholders) . ')
+                    ON DUPLICATE KEY UPDATE ' . implode(', ', $gradeUpdate));
+                $saveGrades->execute([$sectionId, $studentId, ...array_values($grades), $user['id']]);
+        }
     }
     $connection->commit();
     respond(true, ['message' => 'Đã lưu điểm danh và điểm thành phần.']);
